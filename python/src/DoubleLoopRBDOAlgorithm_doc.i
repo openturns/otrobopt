@@ -84,8 +84,30 @@ The algorithm requires the limit-state function to expose a parameter
 gradient when a gradient-based inner solver is used.  The default
 :class:`~openturns.Cobyla` inner solver does not require it.
 
-The result is available through the inherited ``getResult`` method.  The
-reliability analysis at the solution is reported by
+The reliability analysis is a first-order one.  It assumes that the limit
+state is continuously differentiable, that its zero set has probability zero
+and that the minimum of the scalarized limit state over the ball of radius
+:math:`\beta_t` is reached on its boundary.  These assumptions are the
+standard FORM and PMA assumptions.  In particular, the safe event of a
+``Less`` operator is the open set :math:`\{g < 0\}`, so the boundary
+:math:`\{g = 0\}` is not safe: a limit state that vanishes on a set of
+positive probability, such as :math:`\max(u-x, 0)`, is outside the scope.  A
+limit state that is negative inside the target sphere while non-negative on
+its boundary is not detected by the PMA sphere test either.
+
+The default inner solver tolerances can be changed with the ResourceMap keys
+``DoubleLoopRBDOAlgorithm-DefaultInnerMaximumCallsNumber``,
+``DoubleLoopRBDOAlgorithm-DefaultInnerMaximumConstraintError`` and
+``DoubleLoopRBDOAlgorithm-DefaultInnerMaximumAbsoluteError``.  The inner
+reliability solves record their evaluations to recover the best iterate when
+OpenTURNS reports no optimal point; the ResourceMap key
+``RBDOAlgorithmTools-InnerEvaluationHistoryMaximumSize`` bounds the number of
+recorded evaluations.
+
+The result is available through the inherited ``getResult`` method.  It is
+associated with the RBDO problem rather than with the internal canonical
+problem, so that a saved algorithm keeps its result across a study round trip.
+The reliability analysis at the solution is reported by
 :meth:`getReliabilityIndex`, :meth:`getPerformanceMeasure`,
 :meth:`getStandardSpaceDesignPoint`, :meth:`getPhysicalSpaceDesignPoint` and
 :meth:`getApproximateProbability`.
@@ -313,6 +335,15 @@ probability : float
     distribution.  It is :math:`\Phi(\beta)` when the standard space is
     normal and, for example, :math:`S_\nu(\beta)` for a Student distribution.
     It is not available when no finite reliability index could be computed.
+
+Notes
+-----
+With the ``EXACT`` joint chance treatment :math:`\beta` is the joint index,
+so the value approximates the joint safe probability.  With the
+``BONFERRONI`` treatment the components are solved at the common component
+target and :math:`\beta` is the worst component index: the value is then the
+worst component probability, that is an upper bound of the joint safe
+probability, not the joint probability itself.
 
 Raises
 ------
