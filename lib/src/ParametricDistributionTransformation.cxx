@@ -339,6 +339,15 @@ public:
     return state_.getOutputDimension();
   }
 
+  // The evaluation updates a mutable transformation cache on its first call:
+  // two concurrent evaluations would write it without synchronization.  The
+  // flag must be carried by this delegate, because compositions propagate the
+  // delegate flag and not the outer transformation one.
+  Bool isParallel() const override
+  {
+    return false;
+  }
+
   void save(Advocate & adv) const override
   {
     EvaluationImplementation::save(adv);
@@ -733,6 +742,11 @@ void ParametricDistributionTransformation::setFullParameter(const Point & parame
                                           << parameter.getDimension()
                                           << ") must match the distribution parameter dimension ("
                                           << fullDimension << ")";
+  // Repeating the current parameter must not rebuild the cached
+  // transformation: the measure integration sets the same parameter at every
+  // integration point.
+  if (parameter == distribution_.getParameter())
+    return;
   Distribution candidate(cloneDistribution(distribution_));
   candidate.setParameter(parameter);
   distribution_ = candidate;
