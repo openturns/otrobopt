@@ -120,8 +120,13 @@ The mean, the variance, the mean-standard-deviation tradeoff, the quantile,
 the joint chance measure and the individual chance measure are law-determined
 by construction: each is an integral, a root of a distribution function, or a
 monotone transform of such a quantity.  The worst-case measure over the
-support of the law is law-determined as well, because it is the extremum of a
-continuous function over that set.
+support of the law is law-determined as well when the integrand is continuous
+and the support is the topological support determined by the law: equality in
+law alone does not fix the extremum of an arbitrary measurable function, since
+two measurable functions with the same law can differ on a null set where one
+of them carries an isolated spike.  Continuity of the integrand and a support
+that is a property of the law are therefore part of the definition, not
+consequences of equality in law.
 
 An arbitrary fixed optimization domain must be handled with care.  Two random
 variables with the same law do not have the same restricted extremum on a
@@ -318,9 +323,22 @@ component.  The comparison operator selects the returned value:
 For a reliability constraint :math:`\Prob{G(x;\Theta) \ge 0} \ge \alpha`, use
 :class:`~openturns.GreaterOrEqual`.  The ``Less`` form is the complement form:
 it represents :math:`\Prob{G(x;\Theta) \ge 0} \le \alpha`, equivalently
-:math:`\Prob{G(x;\Theta) < 0} \ge 1-\alpha`.  The operator does not change the
-event that is integrated; it only changes the sign of the returned measure.
-This distinction is important when a chance constraint is rebuilt.
+:math:`\Prob{\{G(x;\Theta) \ge 0\}^{c}} \ge 1-\alpha`.  For a scalar
+:math:`G`, the complement is :math:`G(x;\Theta) < 0`; for a vector-valued
+:math:`G`, it is the union of the component violation events
+:math:`\{G_k(x;\Theta) < 0\}`, not the componentwise event
+:math:`G(x;\Theta) < 0`, which is empty when a single component violates the
+constraint.  The operator does not change the event that is integrated; it
+only changes the sign of the returned measure.  This distinction is important
+when a chance constraint is rebuilt.
+
+The probability is clipped to
+:math:`[\texttt{pdfThreshold}, 1-\texttt{pdfThreshold}]` before the probit
+transform.  The returned value is the probit of the clipped probability, so
+:math:`\Prob{G(x;\Theta) \ge 0} < \alpha` does not by itself imply a nonzero
+:math:`\lambda`: with :math:`\texttt{pdfThreshold} = \alpha = 0.1` and a null
+probability, the clipped probability equals :math:`\alpha`, both probits are
+:math:`\Phi^{-1}(0.1)` and :math:`\lambda = 0`.
 
 For :class:`~otrobopt.IndividualChanceMeasure`, the output is a vector with
 one entry per constraint component and the level :math:`\alpha` is a vector
@@ -354,9 +372,11 @@ distribution parameter is exposed as an input of the canonical objective and
 of the canonical constraints.  The class
 :class:`~otrobopt.CanonicalizationOptions` controls the reference, the active
 parameter, the parameter bounds, the parameter starting point and the
-worst-case domain.  Bounds and starting points are expressed in active
-coordinates; a full-dimensional value is accepted as a compatibility fallback
-and is filtered to the active coordinates.
+worst-case domain.  Bounds are expressed in active coordinates.  A
+full-dimensional starting point is accepted as a compatibility fallback: when
+the parameter is optimized, only its active entries are used and the inactive
+entries keep the distribution values; when the parameter is frozen, it sets the
+whole distribution parameter, inactive entries included.
 
 The reference selection follows these rules.
 
@@ -464,15 +484,16 @@ integral by a finite sum and makes the problem tractable with deterministic
 solvers.
 
 For a sample :math:`\xi_1,\dots,\xi_N` from :math:`\Xi`, the sample-average
-estimator of an expectation is
+estimator of an expectation at a design point :math:`y` is
 
 .. math::
 
-    \min_{y \in \mathcal{Y}}\;
     \widehat{\mathcal{M}}_N(y)
     =
     \frac{1}{N}\sum_{i=1}^N h(y;\xi_i),
 
+and the sample-average approximation minimizes
+:math:`\widehat{\mathcal{M}}_N` over :math:`y \in \mathcal{Y}`,
 with the obvious extension to chance constraints.  The formula illustrates
 the expectation case: a measure that is not an expectation, the variance for
 instance, also involves the empirical second moment and has its own empirical

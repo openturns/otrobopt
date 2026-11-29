@@ -73,6 +73,29 @@ ott.assert_almost_equal(
     composedActive.parameterGradient([0.0]), ot.Matrix([[10.0]])
 )
 
+# The evaluation delegate is what a composition actually calls: it exposes the
+# same boundary-aware parameter gradient as the transformation and declares
+# itself sequential because it rebuilds its cache lazily.
+epsilon = ot.ResourceMap.GetAsScalar("Evaluation-ParameterEpsilon")
+Tboundary = otrobopt.ParametricDistributionTransformation(
+    ot.Uniform(0.0, epsilon / 2.0)
+)
+# The reference is the standard normal and T(xi) = a + (b - a) * Phi(xi), so the
+# parameter gradient is (1 - Phi(xi), Phi(xi)); the forward step on the lower
+# bound leaves the parameter domain and needs the backward fallback of the
+# delegate.
+standardCdf = ot.Normal().computeCDF(0.5)
+ott.assert_almost_equal(
+    Tboundary.getEvaluation().parameterGradient([0.5]),
+    ot.Matrix([[1.0 - standardCdf], [standardCdf]]),
+)
+ott.assert_almost_equal(
+    Tboundary.getEvaluation().parameterGradient([0.5]),
+    Tboundary.parameterGradient([0.5]),
+)
+# A composition propagates the delegate declaration.
+assert not ot.ComposedFunction(square, Tboundary).isParallel()
+
 # The returned distribution is a copy
 T.getDistribution().setParameter([1.0, 2.0])
 ott.assert_almost_equal(T.getParameter(), [5.0, 7.0])

@@ -58,6 +58,9 @@ public:
   /** Objective function accessor */
   void setObjective(const OT::Function & objective) override;
 
+  /** Inequality constraint accessor */
+  void setInequalityConstraint(const OT::Function & inequalityConstraint) override;
+
   /** Measure accessors */
   void setRobustnessMeasure(const MeasureEvaluation & robustnessMeasure);
   MeasureEvaluation getRobustnessMeasure() const;

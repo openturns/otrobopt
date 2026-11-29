@@ -286,6 +286,52 @@ private:
   mutable Bool cacheValid_ = false;
 };
 
+/* Parameter gradient of the transformation attached to a state.  The
+   transformation and its evaluation delegate share this helper so that a
+   composed function sees the same boundary-aware, magnitude-scaled finite
+   difference as the transformation itself. */
+Matrix computeParameterGradient(const ActiveParameterState & state,
+                                const Point & xi)
+{
+  const Point parameter(state.getParameter());
+  const UnsignedInteger parameterDimension = parameter.getDimension();
+  const UnsignedInteger outputDimension = state.getOutputDimension();
+  const Scalar epsilon = ResourceMap::GetAsScalar("Evaluation-ParameterEpsilon");
+  Matrix gradient(parameterDimension, outputDimension);
+  const Point output0(state(xi));
+  for (UnsignedInteger i = 0; i < parameterDimension; ++i)
+  {
+    Point shifted(parameter);
+    // Scale the step with the parameter magnitude: a fixed absolute step is
+    // absorbed by rounding when the parameter is large, so that the shifted
+    // parameter is equal to the original one and the difference reports a
+    // null derivative.
+    Scalar step = epsilon * std::max(1.0, std::abs(parameter[i]));
+    shifted[i] += step;
+    Point output;
+    try
+    {
+      ActiveParameterState shiftedState(state);
+      shiftedState.setParameter(shifted);
+      output = shiftedState(xi);
+    }
+    catch (const Exception &)
+    {
+      // The forward step leaves the parameter domain (for example the upper
+      // bound of a Uniform distribution): use a backward difference instead.
+      step = -step;
+      shifted = parameter;
+      shifted[i] += step;
+      ActiveParameterState shiftedState(state);
+      shiftedState.setParameter(shifted);
+      output = shiftedState(xi);
+    }
+    for (UnsignedInteger j = 0; j < outputDimension; ++j)
+      gradient(i, j) = (output[j] - output0[j]) / step;
+  }
+  return gradient;
+}
+
 class ActiveParameterEvaluation
   : public EvaluationImplementation
 {
@@ -312,6 +358,19 @@ public:
   Point operator()(const Point & xi) const override
   {
     return state_(xi);
+  }
+
+  Matrix parameterGradient(const Point & xi) const override
+  {
+    return computeParameterGradient(state_, xi);
+  }
+
+  // The delegate rebuilds its cached transformation on first use, which is not
+  // safe under concurrent evaluation; declare it sequential as the wrapper
+  // and ParameterAsInputEvaluation already do.
+  Bool isParallel() const override
+  {
+    return false;
   }
 
   Point getParameter() const override
@@ -643,43 +702,9 @@ Matrix ParametricDistributionTransformation::gradient(const Point & xi) const
 /* Gradient against the distribution parameter */
 Matrix ParametricDistributionTransformation::parameterGradient(const Point & xi) const
 {
-  const Point parameter(getParameter());
-  const UnsignedInteger parameterDimension = parameter.getDimension();
-  const UnsignedInteger outputDimension = getOutputDimension();
-  const Scalar epsilon = ResourceMap::GetAsScalar("Evaluation-ParameterEpsilon");
-  Matrix gradient(parameterDimension, outputDimension);
   updateTransformation();
-  const Point output0(transformation_(xi));
-  ParametricDistributionTransformation evaluation(*this);
-  for (UnsignedInteger i = 0; i < parameterDimension; ++i)
-  {
-    Point shifted(parameter);
-    // Scale the step with the parameter magnitude: a fixed absolute step is
-    // absorbed by rounding when the parameter is large, so that the shifted
-    // parameter is equal to the original one and the difference reports a
-    // null derivative.
-    Scalar step = epsilon * std::max(1.0, std::abs(parameter[i]));
-    shifted[i] += step;
-    Point output;
-    try
-    {
-      evaluation.setParameter(shifted);
-      output = evaluation(xi);
-    }
-    catch (const Exception &)
-    {
-      // The forward step leaves the parameter domain (for example the upper
-      // bound of a Uniform distribution): use a backward difference instead.
-      step = -step;
-      shifted = parameter;
-      shifted[i] += step;
-      evaluation.setParameter(shifted);
-      output = evaluation(xi);
-    }
-    for (UnsignedInteger j = 0; j < outputDimension; ++j)
-      gradient(i, j) = (output[j] - output0[j]) / step;
-  }
-  return gradient;
+  const ActiveParameterState state(distribution_, reference_, usesStandardSpace_, activeParameter_);
+  return computeParameterGradient(state, xi);
 }
 
 /* Distribution accessors */

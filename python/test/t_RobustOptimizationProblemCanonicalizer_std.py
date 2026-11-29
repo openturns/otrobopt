@@ -501,3 +501,34 @@ with ott.assert_raises(INVALID_DIMENSION_ERRORS):
     otrobopt.RobustOptimizationProblemCanonicalizer(
         otrobopt.RobustOptimizationProblem(emptyMeasure, ot.Function())
     )
+
+# ------------------------------------------------ measure detachment
+# Replacing the objective detaches the robustness measure built from the
+# previous one: canonicalization must use the replacement instead of rebuilding
+# a stale measure.  A reliability measure keeps the distribution available.
+mean = otrobopt.MeanMeasure(f, normal)
+reliability = otrobopt.MeanMeasure(f, normal)
+detached = otrobopt.RobustOptimizationProblem(mean, reliability)
+detached.setObjective(ot.SymbolicFunction(["x"], ["-x"]))
+assert not detached.hasRobustnessMeasure()
+canonicalDetached = otrobopt.RobustOptimizationProblemCanonicalizer(detached)
+canonicalDetachedProblem = canonicalDetached.getCanonicalProblem()
+evaluationPoint = canonicalDetached.getCanonicalStartingPoint()
+evaluationPoint[0] = 1.0
+ott.assert_almost_equal(
+    canonicalDetachedProblem.getObjective()(evaluationPoint), [-1.0]
+)
+
+# An empty robustness measure clears the measure without a distribution
+# mismatch against the reliability measure.
+cleared = otrobopt.RobustOptimizationProblem(mean, reliability)
+cleared.setRobustnessMeasure(otrobopt.MeasureEvaluation())
+assert not cleared.hasRobustnessMeasure()
+
+# The same invariant holds for a replaced inequality constraint.
+detachedConstraint = otrobopt.RobustOptimizationProblem(
+    ot.SymbolicFunction(["x"], ["x"]), reliability
+)
+detachedConstraint.setInequalityConstraint(ot.SymbolicFunction(["x"], ["x - 0.75"]))
+assert not detachedConstraint.hasReliabilityMeasure()
+ott.assert_almost_equal(detachedConstraint.getInequalityConstraint()([0.5]), [-0.25])
