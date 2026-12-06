@@ -50,6 +50,7 @@ ot_pyinstallcheck_test (InverseFORM_std IGNOREOUT)
 ot_pyinstallcheck_test (InverseFORM_sphere IGNOREOUT)
 ot_pyinstallcheck_test (docstring)
 ot_pyinstallcheck_test (MeasureEvaluation_edge IGNOREOUT)
+ot_pyinstallcheck_test (MCIntersiteProjThExperiment_std IGNOREOUT)
 
 
 if (MATPLOTLIB_FOUND)

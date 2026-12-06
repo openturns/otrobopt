@@ -21,6 +21,7 @@ ot_add_source_file (SubsetInverseSamplingResult.cxx)
 ot_add_source_file (SubsetInverseSampling.cxx)
 ot_add_source_file (InverseFORMResult.cxx)
 ot_add_source_file (InverseFORM.cxx)
+ot_add_source_file (MCIntersiteProjThExperiment.cxx)
 
 ot_install_header_file (MeasureEvaluation.hxx)
 ot_install_header_file (MeasureEvaluationImplementation.hxx)
@@ -41,6 +42,7 @@ ot_install_header_file (SubsetInverseSamplingResult.hxx)
 ot_install_header_file (SubsetInverseSampling.hxx)
 ot_install_header_file (InverseFORMResult.hxx)
 ot_install_header_file (InverseFORM.hxx)
+ot_install_header_file (MCIntersiteProjThExperiment.hxx)
 
 include_directories ( ${INTERNAL_INCLUDE_DIRS} )
 
