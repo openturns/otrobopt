@@ -37,3 +37,4 @@
 %include SubsetInverseSampling.i
 %include InverseFORMResult.i
 %include InverseFORM.i
+%include MCIntersiteProjThExperiment.i

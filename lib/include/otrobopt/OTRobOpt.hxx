@@ -34,5 +34,6 @@
 #include "otrobopt/MeasureFactory.hxx"
 #include "otrobopt/SubsetInverseSampling.hxx"
 #include "otrobopt/InverseFORM.hxx"
+#include "otrobopt/MCIntersiteProjThExperiment.hxx"
 
 #endif /* OTROBOPT_OTROBOPT_HXX */
