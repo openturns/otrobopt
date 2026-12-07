@@ -73,6 +73,44 @@ RobustOptimizationProblem * RobustOptimizationProblem::clone() const
   return new RobustOptimizationProblem(*this);
 }
 
+/* Objective dimension check */
+void RobustOptimizationProblem::checkObjectiveDimension(const Function & objective) const
+{
+  if ((objective.getInputDimension() > 0) && (objective.getOutputDimension() != 1))
+    throw InvalidDimensionException(HERE) << "The robust objective must be scalar, got output dimension "
+                                          << objective.getOutputDimension();
+}
+
+void RobustOptimizationProblem::checkRobustnessMeasure(const MeasureEvaluation & robustnessMeasure) const
+{
+  if ((robustnessMeasure.getFunction().getInputDimension() > 0)
+      && (robustnessMeasure.getImplementation()->getOutputDimension() != 1))
+    throw InvalidDimensionException(HERE) << "The robust objective must be scalar, got output dimension "
+                                          << robustnessMeasure.getImplementation()->getOutputDimension();
+}
+
+/* Objective function accessor */
+void RobustOptimizationProblem::setObjective(const Function & objective)
+{
+  checkObjectiveDimension(objective);
+  // A direct objective replacement invalidates the measure that installed the
+  // previous objective.  setRobustnessMeasure() installs the measure function
+  // itself and keeps the measure through the installingMeasure_ flag.
+  if (!installingMeasure_)
+    robustnessMeasure_ = MeasureEvaluation();
+  OptimizationProblemImplementation::setObjective(objective);
+}
+
+void RobustOptimizationProblem::setInequalityConstraint(const Function & constraint)
+{
+  // Same rule as for the objective: a caller-installed inequality replaces
+  // the reliability constraint, so the measure that installed the previous
+  // one must not be reinstated by the canonicalizer.
+  if (!installingMeasure_)
+    reliabilityMeasure_ = MeasureEvaluation();
+  OptimizationProblemImplementation::setInequalityConstraint(constraint);
+}
+
 /* String converter */
 String RobustOptimizationProblem::__repr__() const
 {
@@ -86,8 +124,22 @@ String RobustOptimizationProblem::__repr__() const
 /* Measure accessors */
 void RobustOptimizationProblem::setRobustnessMeasure(const MeasureEvaluation & robustnessMeasure)
 {
+  checkRobustnessMeasure(robustnessMeasure);
+  if (hasReliabilityMeasure()
+      && (robustnessMeasure.getDistribution() != reliabilityMeasure_.getDistribution()))
+    throw InvalidArgumentException(HERE) << "Different measure distributions for objective and constraint";
   robustnessMeasure_ = robustnessMeasure;
-  setObjective(FunctionImplementation(Evaluation(robustnessMeasure.getImplementation())));
+  installingMeasure_ = true;
+  try
+  {
+    setObjective(FunctionImplementation(Evaluation(robustnessMeasure.getImplementation())));
+  }
+  catch (const Exception &)
+  {
+    installingMeasure_ = false;
+    throw;
+  }
+  installingMeasure_ = false;
 }
 
 MeasureEvaluation RobustOptimizationProblem::getRobustnessMeasure() const
@@ -103,8 +155,25 @@ Bool RobustOptimizationProblem::hasRobustnessMeasure() const
 
 void RobustOptimizationProblem::setReliabilityMeasure(const MeasureEvaluation & reliabilityMeasure)
 {
+  if (hasRobustnessMeasure()
+      && (reliabilityMeasure.getFunction().getInputDimension() > 0)
+      && (robustnessMeasure_.getDistribution() != reliabilityMeasure.getDistribution()))
+    throw InvalidArgumentException(HERE) << "Different measure distributions for objective and constraint";
+  // Install the constraint before publishing the measure: a rejected
+  // constraint must leave the previously accepted measure and inequality
+  // consistent, so that a later canonicalization still sees a usable problem.
+  installingMeasure_ = true;
+  try
+  {
+    setInequalityConstraint(FunctionImplementation(Evaluation(reliabilityMeasure.getImplementation())));
+  }
+  catch (const Exception &)
+  {
+    installingMeasure_ = false;
+    throw;
+  }
+  installingMeasure_ = false;
   reliabilityMeasure_ = reliabilityMeasure;
-  setInequalityConstraint(FunctionImplementation(Evaluation(reliabilityMeasure.getImplementation())));
 }
 
 MeasureEvaluation RobustOptimizationProblem::getReliabilityMeasure() const
