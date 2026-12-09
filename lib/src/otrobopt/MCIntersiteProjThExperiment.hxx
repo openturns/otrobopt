@@ -109,10 +109,11 @@ public:
   OT::Domain getDomain() const;
 
   /** Candidate distribution accessor.
-   * By default this is the uniform distribution over the domain bounding
-   * box (reset by setDomain). A custom distribution may be set to drive
-   * candidate generation; candidates are then drawn from it and rejected
-   * outside the domain.
+   * By default this is the uniform distribution over the mesh for a
+   * MeshDomain (reset by setDomain), and the uniform distribution over
+   * the domain bounding box otherwise. A custom distribution may be set
+   * to drive candidate generation; candidates are then drawn from it
+   * and rejected outside the domain.
    */
   void setDistribution(const OT::Distribution & distribution);
   OT::Distribution getDistribution() const;

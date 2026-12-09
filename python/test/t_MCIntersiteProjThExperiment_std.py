@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 
 import openturns as ot
+import openturns.experimental as otexp
 import openturns.testing as ott
 import otrobopt
 
@@ -98,6 +99,27 @@ assert all(meshDomain.contains(newMesh))
 expMesh.add(newMesh)
 assert expMesh.getInputSample().getSize() == 4
 
+# Thin MeshDomain in high dimension: the unit simplex has volume 1/d!
+# versus 1 for its enclosing box, so plain rejection sampling from the
+# box cannot fill the draw budget while UniformOverMesh samples the mesh
+# directly
+d = 8
+verts = [[0.0] * d] + [[1.0 if j == i else 0.0 for j in range(d)] for i in range(d)]
+thinMesh = ot.Mesh(verts, [list(range(d + 1))])
+thinDomain = ot.MeshDomain(thinMesh)
+thinSeed = ot.Sample([[1.0 / (d + 1)] * d])
+assert all(thinDomain.contains(thinSeed))
+expThin = otrobopt.MCIntersiteProjThExperiment(thinSeed, thinDomain)
+newThin = expThin.generate(5)
+assert newThin.getSize() == 5
+assert all(thinDomain.contains(newThin))
+# the old acceptance-rejection path from the enclosing box fails here
+expThinBox = otrobopt.MCIntersiteProjThExperiment(thinSeed, thinDomain)
+expThinBox.setDistribution(otexp.MultivariateUniform([0.0] * d, [1.0] * d))
+with ott.assert_raises(TypeError):
+    expThinBox.generate(5)
+assert expThinBox.getInputSample().getSize() == 1
+
 # LevelSet support (disk in [0, 1]^2)
 lsFunc = ot.SymbolicFunction(["x", "y"], ["(x-0.5)^2 + (y-0.5)^2"])
 levelSet = ot.LevelSet(lsFunc, ot.LessOrEqual(), 0.16)
@@ -123,6 +145,13 @@ assert list(expFail.getGenerationIndices()) == genBefore
 # distribution is uniform over bounding box by default
 dist = exp.getDistribution()
 assert dist.getDimension() == 2
+
+# an explicit uniform candidate distribution also works
+expUni = otrobopt.MCIntersiteProjThExperiment(x0, domain)
+expUni.setDistribution(otexp.MultivariateUniform([0.0, 0.0], [1.0, 1.0]))
+newUni = expUni.generate(3)
+assert newUni.getSize() == 3
+assert all(domain.contains(newUni))
 
 # save/load (requires libxml2)
 if ot.PlatformInfo.HasFeature("libxml2"):

@@ -24,8 +24,8 @@
 #include <openturns/Interval.hxx>
 #include <openturns/MeshDomain.hxx>
 #include <openturns/LevelSet.hxx>
-#include <openturns/Uniform.hxx>
-#include <openturns/JointDistribution.hxx>
+#include <openturns/MultivariateUniform.hxx>
+#include <openturns/UniformOverMesh.hxx>
 #include <openturns/SpecFunc.hxx>
 
 #include <cmath>
@@ -135,18 +135,16 @@ void MCIntersiteProjThExperiment::setDomain(const Domain & domain)
       for (UnsignedInteger i = 0; i < isIn.getSize(); ++ i)
         if (!isIn[i]) throw InvalidArgumentException(HERE) << "Existing input sample point #" << i << " lies outside the new domain";
     }
-    // default candidate distribution: uniform over the bounding box
-    const UnsignedInteger dimension = domain.getDimension();
-    if (dimension == 1)
+    // default candidate distribution: uniform over the mesh for MeshDomain
+    // (exact sampling, no rejection even when the mesh is thin with respect
+    // to its enclosing box), uniform over the bounding box otherwise
+    if (const MeshDomain * p_mesh = dynamic_cast<const MeshDomain *>(domain_.getImplementation().get()))
     {
-      distribution_ = Uniform(lowerBound[0], upperBound[0]);
+      distribution_ = UniformOverMesh(p_mesh->getMesh());
     }
     else
     {
-      Collection<Distribution> coll(dimension);
-      for (UnsignedInteger j = 0; j < dimension; ++ j)
-        coll[j] = Uniform(lowerBound[j], upperBound[j]);
-      distribution_ = JointDistribution(coll);
+      distribution_ = MultivariateUniform(lowerBound, upperBound);
     }
   }
   catch (...)
@@ -255,7 +253,9 @@ Sample MCIntersiteProjThExperiment::generateCandidates(const UnsignedInteger nee
     throw InvalidArgumentException(HERE) << "Distribution dimension (" << distribution_.getDimension() << ") must match domain dimension (" << domain_.getDimension() << ")";
   const UnsignedInteger dimension = domain_.getDimension();
   Sample result(0, dimension);
-  // limit total draws to detect quasi-impossible rejection (tiny mesh volume vs bbox)
+  // limit total draws to detect quasi-impossible rejection (domain volume
+  // may be too small vs a custom sampling distribution; the default
+  // MeshDomain distribution samples the mesh directly without rejection)
   const UnsignedInteger maxDraws = 10000 + 100 * needed;
   UnsignedInteger totalDraws = 0;
   while (result.getSize() < needed)

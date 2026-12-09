@@ -130,7 +130,8 @@ domain : :py:class:`openturns.Domain`
 Returns
 -------
 distribution : :py:class:`openturns.Distribution`
-    Uniform over the domain bounding box by default."
+    Uniform over the mesh for a :py:class:`openturns.MeshDomain`,
+    uniform over the domain bounding box otherwise, by default."
 
 %feature("docstring") OTROBOPT::MCIntersiteProjThExperiment::setDistribution
 "Candidate distribution accessor.
