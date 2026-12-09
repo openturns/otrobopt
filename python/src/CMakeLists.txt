@@ -72,6 +72,7 @@ ot_add_python_module( ${PACKAGE_NAME} ${PACKAGE_NAME}_module.i
                       SubsetInverseSamplingResult.i SubsetInverseSamplingResult_doc.i
                       InverseFORMResult.i InverseFORMResult_doc.i
                       InverseFORM.i InverseFORM_doc.i
+                      MCIntersiteProjThExperiment.i MCIntersiteProjThExperiment_doc.i
                     )
 
 
