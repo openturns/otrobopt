@@ -133,3 +133,12 @@ Solve an inverse reliability problem
     SubsetInverseSamplingResult
     InverseFORM
     InverseFORMResult
+
+Generate a sequential space-filling design
+------------------------------------------
+
+.. autosummary::
+    :toctree: _generated/
+    :template: classWithPlot.rst_t
+
+    IntersiteProjThExperiment

@@ -12,3 +12,10 @@
 .toggle .header.open:after {
     content: " ▲";
 }
+
+/* sphinx-gallery backreference links inside code blocks: keep the
+   Pygments coloring (inherited text color) but do not bold them,
+   so linked names look like the surrounding code */
+div.highlight a {
+    font-weight: normal;
+}
